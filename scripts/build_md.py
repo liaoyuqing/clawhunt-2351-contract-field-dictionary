@@ -1,0 +1,253 @@
+"""Render the Markdown deliverables from spec.contract_fields."""
+
+from __future__ import annotations
+
+import pathlib
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+
+from spec import contract_fields as cf  # noqa: E402
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+DOCS = ROOT / "docs"
+
+FIELD_HEADER = ("序号", "字段名（列名）", "中文名", "数据类型", "必填", "取值域 / 格式", "说明", "敏感级别", "校验规则")
+
+
+def md_escape(text: str) -> str:
+    return text.replace("|", "\\|").replace("\n", " ")
+
+
+def table(header, rows) -> str:
+    lines = ["| " + " | ".join(header) + " |", "|" + "|".join(["---"] * len(header)) + "|"]
+    for row in rows:
+        lines.append("| " + " | ".join(md_escape(str(c)) for c in row) + " |")
+    return "\n".join(lines)
+
+
+def render_fields() -> str:
+    rows = []
+    for idx, f in enumerate(cf.FIELDS, start=1):
+        column, label, dtype, required, domain, desc, sens, rule = f
+        rows.append((idx, f"`{column}`", label, dtype, required, domain, desc, sens, rule))
+    return table(FIELD_HEADER, rows)
+
+
+def render_field_dictionary() -> str:
+    out: list[str] = []
+    add = out.append
+    add("# 合同对象字段字典（会员空间平台）")
+    add("")
+    add(f"文档版本 {cf.SPEC_VERSION}｜字段总数 **{cf.field_count()}**｜机器可读源 `spec/contract_fields.py`")
+    add("")
+    add("本文件由 `python scripts/build_md.py` 从 `spec/contract_fields.py` 生成，与 Excel 版 "
+        "`dist/contract_field_dictionary.xlsx` 同源同版本；修改数据后重跑脚本即可复算，不要手改本文件。")
+    add("")
+    add("## 1. 适用范围")
+    add("")
+    add("「合同」对象用于承载会员入驻与会籍合同，覆盖三种合同类型：会籍（membership）、租赁（lease）、会籍加租赁（membership_lease）。")
+    add("合同金额一律以**分**为单位的整数存储（`bigint`），不使用浮点或 `numeric` 存金额；税率单独用 `numeric(5,4)` 存小数。")
+    add("所有业务表共用 7 个系统列：`id`、`org_id`、`site_id`、`created_at`、`created_by`、`updated_at`、`deleted_at`，本合同表同样具备。")
+    add("")
+    add("## 2. 通用约定")
+    add("")
+    add("| 约定项 | 取值 |")
+    add("|---|---|")
+    add("| 主键 | `id` UUIDv4，应用侧生成 |")
+    add("| 租户隔离 | 所有读写强制带 `org_id`，缺失即拒绝（SYS-02） |")
+    add("| 时间 | 一律 UTC 存储，接口层按 `Asia/Shanghai` 展示 |")
+    add("| 软删除 | 只写 `deleted_at`，不物理删除；非空记录退出全部业务查询（SYS-04） |")
+    add("| 金额 | `bigint`，单位分，不得为负；展示层除以 100 并保留两位小数 |")
+    add("| 枚举 | 库内存英文常量，接口与文档同时给中文标签，禁止存中文 |")
+    add("| 命名 | 列名 snake_case；接口字段与列名一致，避免映射层歧义 |")
+    add("")
+    add("### 2.1 敏感级别定义")
+    add("")
+    add(table(("级别", "含义与处置要求"), [(k, v) for k, v in cf.SENSITIVITY.items()]))
+    add("")
+    add("## 3. 字段清单")
+    add("")
+    add(f"共 {cf.field_count()} 个字段，逐列给出数据类型、必填性、取值域、说明、敏感级别与关联校验规则。")
+    add("")
+    add(render_fields())
+    add("")
+    add("## 4. 校验规则")
+    add("")
+    add("规则编号与字段清单最后一列一一对应；`阻断` 表示拒绝保存，`告警` 表示入库但置复核标记。")
+    add("")
+    add(table(("规则编号", "名称", "判定表达式", "级别"), [(r[0], r[1], r[2], r[3]) for r in cf.RULES]))
+    add("")
+    add("### 4.1 关键规则的可执行实现")
+    add("")
+    add("规则不是纸面文字：`spec/validators.py` 提供与规则同名的判定函数，`tests/test_rules.py` 逐条断言其正反例。")
+    add("")
+    add("```python")
+    add("USCC_CHARSET = \"0123456789ABCDEFGHJKLMNPQRTUWXY\"  # 31 chars, I O S V Z excluded")
+    add("USCC_WEIGHTS = [1, 3, 9, 27, 19, 26, 16, 17, 20, 29, 25, 13, 8, 24, 10, 30, 28]")
+    add("")
+    add("def uscc_check_char(first17: str) -> str:")
+    add("    total = 0")
+    add("    for idx, ch in enumerate(first17):")
+    add("        total += USCC_CHARSET.find(ch) * USCC_WEIGHTS[idx]")
+    add("    return USCC_CHARSET[(31 - total % 31) % 31]")
+    add("")
+    add("def check_object_key(key: str) -> str:")
+    add("    if key.startswith(\"http://\") or key.startswith(\"https://\"):")
+    add("        raise RuleViolation(\"OBJ-01\", \"object key must not be a URL\")")
+    add("    if \"?\" in key or \"#\" in key:")
+    add("        raise RuleViolation(\"OBJ-01\", \"object key must not carry query or fragment\")")
+    add("    return key")
+    add("```")
+    add("")
+    add("## 5. 电子签状态枚举")
+    add("")
+    add(f"共 {len(cf.ESIGN_STATES)} 个状态，库内以英文常量存储，`terminal=True` 表示终态（不再流转）。")
+    add("")
+    add(table(("枚举值", "中文名", "终态", "定义"), [(s[0], s[1], "是" if s[2] else "否", s[3]) for s in cf.ESIGN_STATES]))
+    add("")
+    add("### 5.1 状态流转条件")
+    add("")
+    add("表内 4 个状态共 6 条迁移定义，其中 4 条允许、2 条为显式禁止（用于说明为什么不能回流与复用）。")
+    add("")
+    add(table(("起始状态", "目标状态", "动作", "流转条件（guard）", "副作用"),
+              [(t[0], t[1], t[2], t[3], t[4]) for t in cf.ESIGN_TRANSITIONS]))
+    add("")
+    add("流转图的文字版（Mermaid 源，便于贴进评审材料）：")
+    add("")
+    add("```mermaid")
+    add("stateDiagram-v2")
+    add("    [*] --> not_initiated")
+    add("    not_initiated --> signing: 发起签署（主体/金额/节点校验通过）")
+    add("    not_initiated --> revoked: 发起前作废（留原因）")
+    add("    signing --> signed: 全部签署完成且回调验签通过")
+    add("    signing --> revoked: 签署中撤销（未全签、有权限、填原因）")
+    add("    signed --> [*]")
+    add("    revoked --> [*]")
+    add("```")
+    add("")
+    add("约束（ESIGN-01）：`esign_status` 不允许被普通 UPDATE 改写，只能调用状态迁移接口；接口按上表做白名单校验，")
+    add("表外组合（如 `signed` 直接回到 `signing`）一律返回 409 并记录审计日志。")
+    add("")
+    add("## 6. 原件存储与访问（只存对象存储路径，不存公开链接）")
+    add("")
+    add("### 6.1 存储约定")
+    add("")
+    add("| 项 | 约定 |")
+    add("|---|---|")
+    add("| 存储位置 | 私有对象存储桶，桶策略为禁止匿名读，不开启公共读 |")
+    add("| 库内字段 | `original_object_key` 只存**对象键**，形如 `contracts/{org_id}/{YYYY}/{contract_no}/{sha256 前 16 位}.pdf` |")
+    add("| 禁止内容 | 不得存 `http://` / `https://` 开头的地址、不得存带 `?` 或 `#` 的签名地址、不得存 CDN 公开地址 |")
+    add("| 完整性 | 同时存 `original_sha256` 与 `original_size_bytes`，上传后回读校验，不一致即回滚 |")
+    add("| 生命周期 | 已签署原件保留期不少于合同终止后 5 年；撤销合同的原件同样保留只读 |")
+    add("")
+    add("数据库侧的兜底约束（PostgreSQL）：")
+    add("")
+    add("```sql")
+    add("ALTER TABLE contract ADD CONSTRAINT ck_contract_object_key_not_url")
+    add("  CHECK (original_object_key IS NULL OR (")
+    add("    original_object_key NOT LIKE \"http://%\" AND")
+    add("    original_object_key NOT LIKE \"https://%\" AND")
+    add("    position(\"?\" in original_object_key) = 0 AND")
+    add("    position(\"#\" in original_object_key) = 0));")
+    add("```")
+    add("")
+    add("### 6.2 访问方式：临时签名，签名不入库")
+    add("")
+    add("1. 用户在前端点「查看原件」，后端先校验会话身份、`org_id` 与合同查看权限。")
+    add("2. 后端用只有服务端持有的签名密钥（从环境变量读取）对 `对象键 + 过期时间戳` 计算 HMAC-SHA256 签名，生成有效期 **300 秒**（上限 900 秒）的临时地址。")
+    add("3. 临时地址一次性返回给调用方，**不写库、不写日志、不进缓存**；接口响应头带 `Cache-Control: no-store`。")
+    add("4. 对象存储侧校验签名与过期时间，过期即拒绝；访问行为记入审计日志（只记对象键的脱敏形式与访问者，不记签名串）。")
+    add("")
+    add("签名实现（`spec/presign.py`，签名密钥由环境变量提供，示例只用占位值）：")
+    add("")
+    add("```python")
+    add("def presign(self, key: str, ttl_seconds: int = 300) -> PresignedLink:")
+    add("    if key.startswith(\"http://\") or key.startswith(\"https://\"):")
+    add("        raise ValueError(\"presign expects an object key, not a URL\")")
+    add("    if not 1 <= ttl_seconds <= 900:")
+    add("        raise ValueError(\"ttl must be between 1 and 900 seconds\")")
+    add("    expires_at = int(self._clock()) + ttl_seconds")
+    add("    return PresignedLink(key=key, expires_at=expires_at,")
+    add("                         signature=self._sign(key, expires_at), ttl_seconds=ttl_seconds)")
+    add("```")
+    add("")
+    add("### 6.3 反例（必须被拒绝）")
+    add("")
+    add("| 输入 | 结果 | 命中的规则 |")
+    add("|---|---|---|")
+    add("| `https://files.example.test/c/HT-2026-MB-000123.pdf` | 拒绝 | OBJ-01 原件只存对象键 |")
+    add("| `contracts/.../x.pdf?X-Amz-Signature=...` | 拒绝 | OBJ-01 不得携带查询片段 |")
+    add("| `contracts/.../x.pdf` 但 `original_sha256` 为空 | 拒绝 | OBJ-03 原件完整性 |")
+    add("")
+    add("## 7. 录入方式")
+    add("")
+    add("| 枚举值 | 中文 | 来源凭证 `entry_source_ref` | 复核要求 |")
+    add("|---|---|---|---|")
+    add("| `esign_callback` | 电子签回写 | 回写批次号 | 系统自动校验回调签名，无需人工复核 |")
+    add("| `scan_ocr_review` | 扫描件识别后核对 | 扫描件对象键 | **必须**人工逐项核对金额、日期、主体，`created_by` 记录复核人 |")
+    add("| `manual` | 手工 | 可空（建议填工单号） | 金额或期限变更时走二次审批 |")
+    add("")
+    add("## 8. 与其它工单的对接点")
+    add("")
+    add("| 对接对象 | 方向 | 约定 |")
+    add("|---|---|---|")
+    add("| 会员档案 | 读 | `party_b_name` / `party_b_uscc` 与会员档案比对，不一致转复核（PARTY-02） |")
+    add("| 报价单 | 读 | `quote_id` / `quote_no` 引用；报价单改版不回写已签合同 |")
+    add("| 电子签服务 | 双向 | 发起签署写 `esign_flow_id`；回调按 `flow_id + 序号` 幂等 |")
+    add("| 对象存储 | 写/读 | 只传对象键；读取一律现签临时地址 |")
+    add("| 财务对账 | 读 | 以 `amount_tax_inclusive` 与 `payment_nodes` 为唯一口径 |")
+    add("")
+    add("本单为字典与枚举初稿，不含接口实现；对接未落地时以本文档的字段名与枚举值为准，可先按此建表与写 mock。")
+    add("")
+    return "\n".join(out)
+
+
+def render_esign_enum() -> str:
+    out: list[str] = []
+    add = out.append
+    add("# 电子签状态枚举")
+    add("")
+    add(f"文档版本 {cf.SPEC_VERSION}｜状态数 **{len(cf.ESIGN_STATES)}**｜迁移定义 {len(cf.ESIGN_TRANSITIONS)} 条")
+    add("")
+    add("## 1. 枚举定义")
+    add("")
+    add(table(("枚举值", "中文名", "终态", "定义"), [(s[0], s[1], "是" if s[2] else "否", s[3]) for s in cf.ESIGN_STATES]))
+    add("")
+    add("## 2. 状态流转")
+    add("")
+    add(table(("起始状态", "目标状态", "动作", "流转条件（guard）", "副作用"),
+              [(t[0], t[1], t[2], t[3], t[4]) for t in cf.ESIGN_TRANSITIONS]))
+    add("")
+    add("## 3. 状态机约束")
+    add("")
+    add("- 允许的迁移对：" + "、".join(f"`{a} -> {b}`" for a, b in cf.transition_pairs()[:4]))
+    add("- 显式禁止：" + "、".join(f"`{a} -> {b}`" for a, b in cf.transition_pairs()[4:]))
+    add("- 迁移必须携带操作人、时间与原因（撤销时），写入 `contract_esign_event` 审计表。")
+    add("- 幂等：同一 `esign_flow_id` 的重复回调按 `flow_id + 回调序号` 去重，重复不产生新迁移。")
+    add("")
+    add("## 4. 与合同状态的关系")
+    add("")
+    add("| 电子签状态 | 合同状态 `contract_status` 期望值 |")
+    add("|---|---|")
+    add("| `not_initiated` | `draft` |")
+    add("| `signing` | `pending_sign` |")
+    add("| `signed` | `active` |")
+    add("| `revoked` | `terminated` |")
+    add("")
+    return "\n".join(out)
+
+
+def main() -> int:
+    DOCS.mkdir(parents=True, exist_ok=True)
+    field_path = DOCS / "contract_field_dictionary.md"
+    enum_path = DOCS / "esign_status_enum.md"
+    field_path.write_text(render_field_dictionary(), encoding="utf-8")
+    enum_path.write_text(render_esign_enum(), encoding="utf-8")
+    print(f"wrote {field_path.relative_to(ROOT)} {len(render_field_dictionary())} chars")
+    print(f"wrote {enum_path.relative_to(ROOT)} {len(render_esign_enum())} chars")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,96 @@
+=== $ python scripts/build_md.py
+wrote docs\contract_field_dictionary.md 14131 chars
+wrote docs\esign_status_enum.md 1806 chars
+EXIT=0
+
+=== $ python scripts/build_xlsx.py
+wrote dist\contract_field_dictionary.xlsx 18888 bytes
+sheets: 4, fields: 41, states: 4, rules: 27
+EXIT=0
+
+=== $ python scripts/verify_ac.py
+wrote docs\checks\ac-states.log rows=25
+wrote docs\checks\ac-states.json entries=25
+total_chars=1394
+EXIT=0
+
+=== $ python -m pytest tests -v
+<home>\.venvs\hf-bgm\Lib\site-packages\pytest_asyncio\plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.3.4, pluggy-1.7.0 -- <home>\.venvs\hf-bgm\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: <local-path>
+configfile: pytest.ini
+plugins: asyncio-1.5.0, cov-6.0.0, anyio-4.15.1, hydra-core-1.3.2, typeguard-4.5.2
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 62 items
+
+tests/test_contract_fields.py::test_field_count_at_least_18 PASSED       [  1%]
+tests/test_contract_fields.py::test_required_columns_present[contract_no] PASSED [  3%]
+tests/test_contract_fields.py::test_required_columns_present[contract_type] PASSED [  4%]
+tests/test_contract_fields.py::test_required_columns_present[party_a_name] PASSED [  6%]
+tests/test_contract_fields.py::test_required_columns_present[party_a_uscc] PASSED [  8%]
+tests/test_contract_fields.py::test_required_columns_present[party_b_name] PASSED [  9%]
+tests/test_contract_fields.py::test_required_columns_present[party_b_uscc] PASSED [ 11%]
+tests/test_contract_fields.py::test_required_columns_present[sign_date] PASSED [ 12%]
+tests/test_contract_fields.py::test_required_columns_present[service_start_date] PASSED [ 14%]
+tests/test_contract_fields.py::test_required_columns_present[service_end_date] PASSED [ 16%]
+tests/test_contract_fields.py::test_required_columns_present[amount_tax_inclusive] PASSED [ 17%]
+tests/test_contract_fields.py::test_required_columns_present[amount_tax_exclusive] PASSED [ 19%]
+tests/test_contract_fields.py::test_required_columns_present[tax_rate] PASSED [ 20%]
+tests/test_contract_fields.py::test_required_columns_present[payment_nodes] PASSED [ 22%]
+tests/test_contract_fields.py::test_required_columns_present[quote_id] PASSED [ 24%]
+tests/test_contract_fields.py::test_required_columns_present[esign_status] PASSED [ 25%]
+tests/test_contract_fields.py::test_required_columns_present[original_object_key] PASSED [ 27%]
+tests/test_contract_fields.py::test_required_columns_present[renewal_summary] PASSED [ 29%]
+tests/test_contract_fields.py::test_required_columns_present[breach_summary] PASSED [ 30%]
+tests/test_contract_fields.py::test_required_columns_present[entry_mode] PASSED [ 32%]
+tests/test_contract_fields.py::test_every_field_has_full_attributes PASSED [ 33%]
+tests/test_contract_fields.py::test_all_rules_referenced PASSED          [ 35%]
+tests/test_contract_fields.py::test_four_esign_states PASSED             [ 37%]
+tests/test_contract_fields.py::test_transition_conditons_are_documented PASSED [ 38%]
+tests/test_contract_fields.py::test_markdown_and_xlsx_agree PASSED       [ 40%]
+tests/test_contract_fields.py::test_xlsx_has_four_sheets PASSED          [ 41%]
+tests/test_contract_fields.py::test_uscc_accepts_valid_code PASSED       [ 43%]
+tests/test_contract_fields.py::test_uscc_rejects_invalid_code[91000000M0000001Y1] PASSED [ 45%]
+tests/test_contract_fields.py::test_uscc_rejects_invalid_code[91000000M0000001Y] PASSED [ 46%]
+tests/test_contract_fields.py::test_uscc_rejects_invalid_code[91000000M0000001YI] PASSED [ 48%]
+tests/test_contract_fields.py::test_contract_no_accepts[HT-2026-MB-000123] PASSED [ 50%]
+tests/test_contract_fields.py::test_contract_no_accepts[HT-2026-LE-000001] PASSED [ 51%]
+tests/test_contract_fields.py::test_contract_no_accepts[HT-2026-ML-999999] PASSED [ 53%]
+tests/test_contract_fields.py::test_contract_no_rejects[HT-26-MB-000123] PASSED [ 54%]
+tests/test_contract_fields.py::test_contract_no_rejects[HT-2026-XX-000123] PASSED [ 56%]
+tests/test_contract_fields.py::test_contract_no_rejects[HT-2026-MB-12345] PASSED [ 58%]
+tests/test_contract_fields.py::test_contract_no_rejects[ht-2026-mb-000123] PASSED [ 59%]
+tests/test_contract_fields.py::test_amount_triplet_round_trip PASSED     [ 61%]
+tests/test_contract_fields.py::test_amount_triplet_rejects_mismatch PASSED [ 62%]
+tests/test_contract_fields.py::test_payment_nodes_require_100_percent PASSED [ 64%]
+tests/test_contract_fields.py::test_object_key_rejects_public_links[https://files.example.test/contracts/x.pdf] PASSED [ 66%]
+tests/test_contract_fields.py::test_object_key_rejects_public_links[http://bucket.example.test/x.pdf] PASSED [ 67%]
+tests/test_contract_fields.py::test_object_key_rejects_public_links[contracts/org/2026/HT-2026-MB-000123/abc.pdf?X-Amz-Signature=deadbeef] PASSED [ 69%]
+tests/test_contract_fields.py::test_object_key_rejects_public_links[contracts/org/2026/HT-2026-MB-000123/abc.pdf#page=2] PASSED [ 70%]
+tests/test_contract_fields.py::test_object_key_accepts_bare_key PASSED   [ 72%]
+tests/test_contract_fields.py::test_service_period_rule PASSED           [ 74%]
+tests/test_contract_fields.py::test_contract_type_requires_site_for_lease PASSED [ 75%]
+tests/test_contract_fields.py::test_entry_mode_requires_source_ref PASSED [ 77%]
+tests/test_contract_fields.py::test_presign_round_trip_and_expiry PASSED [ 79%]
+tests/test_contract_fields.py::test_presign_rejects_url_input PASSED     [ 80%]
+tests/test_contract_fields.py::test_presign_ttl_bounds PASSED            [ 82%]
+tests/test_contract_fields.py::test_tampered_signature_rejected PASSED   [ 83%]
+tests/test_contract_fields.py::test_object_key_layout_embeds_hash_prefix PASSED [ 85%]
+tests/test_contract_fields.py::test_redacted_key_hides_tenant PASSED     [ 87%]
+tests/test_contract_fields.py::test_ac_evidence_log_matches_artifacts PASSED [ 88%]
+tests/test_contract_fields.py::test_sample_contract_passes_all_rules PASSED [ 90%]
+tests/test_contract_fields.py::test_sample_columns_cover_required_fields PASSED [ 91%]
+tests/test_contract_fields.py::test_esign_transition_matrix_matches_whitelist PASSED [ 93%]
+tests/test_contract_fields.py::test_xlsx_byte_reproducible PASSED        [ 95%]
+tests/test_contract_fields.py::test_markdown_is_regenerated_from_spec PASSED [ 96%]
+tests/test_contract_fields.py::test_no_public_url_in_field_domain PASSED [ 98%]
+tests/test_contract_fields.py::test_sensitivity_levels_all_used PASSED   [100%]
+
+- generated xml file: <local-path> -
+============================= 62 passed in 0.85s ==============================
+EXIT=0

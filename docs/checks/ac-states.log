@@ -1,0 +1,26 @@
+AC编号｜状态项｜期望值｜实测值｜证据文件
+AC1-01｜字段总数｜>= 18｜41｜spec/contract_fields.py
+AC1-02｜列名唯一｜等于字段总数｜41｜spec/contract_fields.py
+AC1-03｜八项属性齐全的字段数｜等于字段总数｜41/41｜spec/contract_fields.py
+AC1-04｜字段与校验规则关联率｜全部关联｜41/41｜spec/contract_fields.py
+AC1-05｜AC 点名必含字段｜19/19｜19/19｜docs/contract_field_dictionary.md
+AC1-06｜xlsx 字段行数｜等于字段总数｜41｜dist/contract_field_dictionary.xlsx
+AC1-07｜xlsx 表头列数｜9｜9｜dist/contract_field_dictionary.xlsx
+AC1-08｜Markdown 字段表格行数｜等于字段总数｜41｜docs/contract_field_dictionary.md
+AC2-01｜电子签状态数｜4｜4｜spec/contract_fields.py
+AC2-02｜枚举值与顺序｜not_initiated|signing|signed|revoked｜not_initiated|signing|signed|revoked｜docs/esign_status_enum.md
+AC2-03｜中文名与顺序｜未发起|签署中|已签署|已撤销｜未发起|签署中|已签署|已撤销｜docs/esign_status_enum.md
+AC2-04｜允许迁移条数｜4｜4｜spec/contract_fields.py
+AC2-05｜禁止迁移条数｜2｜2｜spec/contract_fields.py
+AC2-06｜每条迁移含流转条件｜全部 >= 20 字符｜6/6｜spec/contract_fields.py
+AC2-07｜每条迁移含副作用｜全部非空｜6/6｜spec/contract_fields.py
+AC2-08｜xlsx 枚举页状态数｜4｜4｜dist/contract_field_dictionary.xlsx
+AC2-09｜Markdown 含流转条件表｜存在｜存在｜docs/esign_status_enum.md
+AC3-01｜原件字段取值域声明只存对象键｜命中｜命中｜spec/contract_fields.py
+AC3-02｜公开链接反例被拒绝数｜4/4｜4/4｜spec/validators.py
+AC3-03｜OBJ 系列规则条数｜>= 3｜3｜spec/contract_fields.py
+AC3-04｜数据库 CHECK 兜底约束｜存在｜存在｜docs/contract_field_dictionary.md
+AC3-05｜临时签名有效期（秒）｜300｜300｜spec/presign.py
+AC3-06｜签名未过期时校验｜True｜True｜spec/presign.py
+AC3-07｜超过有效期后校验｜False｜False｜spec/presign.py
+AC3-08｜签名不入库声明｜存在｜存在｜docs/contract_field_dictionary.md
